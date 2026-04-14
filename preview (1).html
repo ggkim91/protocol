@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Protocol Studio Verify</title>
+<style>
+  body {
+    background: #0f1115;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+    padding: 50px;
+  }
+  input, button {
+    padding: 10px;
+    margin: 10px;
+    width: 300px;
+  }
+  .box {
+    border: 1px solid #333;
+    padding: 30px;
+    border-radius: 10px;
+    display: inline-block;
+    margin-top: 20px;
+  }
+  .ok { color: #00ff99; }
+  .fail { color: red; }
+</style>
+</head>
+<body>
+
+<h1>💍 PROTOCOL STUDIO</h1>
+
+<input type="text" id="txid" placeholder="Enter TXID">
+<br>
+<button onclick="checkTX()">VERIFY</button>
+
+<div id="result"></div>
+
+<script>
+async function checkTX() {
+  const txid = document.getElementById("txid").value;
+
+  try {
+    const res = await fetch(`https://mempool.space/api/tx/${txid}`);
+    const data = await res.json();
+
+    let opreturn = null;
+
+    data.vout.forEach(out => {
+      if (out.scriptpubkey_type === "op_return") {
+        opreturn = out.scriptpubkey_asm;
+      }
+    });
+
+    if (!opreturn) {
+      document.getElementById("result").innerHTML = "<p class='fail'>❌ OP_RETURN not found</p>";
+      return;
+    }
+
+    const hex = opreturn.split(" ")[1];
+    const text = hexToAscii(hex);
+    const parts = text.split("|");
+
+    document.getElementById("result").innerHTML = `
+      <div class="box">
+        <h2 class="ok">✔ AUTHENTIC</h2>
+        <p>Serial: ${parts[0]}</p>
+        <p>Date: ${parts[1]}</p>
+        <p>Model: ${parts[2]}</p>
+        <p>Material: ${parts[3]}</p>
+        <br>
+        <a href="https://mempool.space/tx/${txid}" target="_blank">View on Blockchain</a>
+      </div>
+    `;
+
+  } catch (e) {
+    document.getElementById("result").innerHTML = "<p class='fail'>❌ Invalid TXID</p>";
+  }
+}
+
+function hexToAscii(hex) {
+  let str = '';
+  for (let i = 0; i < hex.length; i += 2) {
+    str += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+  }
+  return str;
+}
+</script>
+
+</body>
+</html>
